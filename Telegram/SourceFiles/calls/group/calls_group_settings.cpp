@@ -373,18 +373,7 @@ void SettingsBox(
 		//Ui::AddDivider(layout);
 		//Ui::AddSkip(layout);
 
-		layout->add(object_ptr<Ui::SettingsButton>(
-			layout,
-			tr::lng_group_call_noise_suppression(),
-			st::groupCallSettingsButton
-		))->toggleOn(rpl::single(
-			settings.groupCallNoiseSuppression()
-		))->toggledChanges(
-		) | rpl::on_next([=](bool enabled) {
-			Core::App().settings().setGroupCallNoiseSuppression(enabled);
-			call->setNoiseSuppression(enabled);
-			Core::App().saveSettingsDelayed();
-		}, layout->lifetime());
+		// tly: noise suppression is always disabled, the toggle is hidden.
 
 		using GlobalShortcut = base::GlobalShortcut;
 		struct PushToTalkState {

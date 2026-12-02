@@ -2284,7 +2284,7 @@ void GroupCall::toggleScheduleStartSubscribed(bool subscribed) {
 
 void GroupCall::setNoiseSuppression(bool enabled) {
 	if (_instance) {
-		_instance->setIsNoiseSuppressionEnabled(enabled);
+		_instance->setIsNoiseSuppressionEnabled(false);
 	}
 }
 
@@ -3108,8 +3108,8 @@ bool GroupCall::tryCreateController() {
 			return result;
 		},
 		.videoContentType = tgcalls::VideoContentType::Generic,
-		.initialEnableNoiseSuppression
-			= settings.groupCallNoiseSuppression(),
+		.initialEnableNoiseSuppression = false,
+		.disableOutgoingAudioProcessing = true,
 		.videoCodecPreferences = lookupVideoCodecPreferences(),
 		.requestMediaChannelDescriptions = [=, call = base::make_weak(this)](
 			const std::vector<uint32_t> &ssrcs,
