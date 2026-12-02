@@ -61,11 +61,16 @@ jobs:
           for line in s.splitlines(keepends=True):
               out.append(line)
               if not done and anchor in line:
-                  out.append("if (MSVC)\n    set_target_properties(Telegram PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)\nendif()\n")
+                  out.append(
+                      "if (MSVC)\n"
+                      "    set_target_properties(Telegram PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)\n"
+                      "    target_compile_options(Telegram PRIVATE \"/FI${src_loc}/stdafx.h\" /Zm2000)\n"
+                      "endif()\n"
+                  )
                   done = True
           assert done, "PCH anchor not found"
           open(p, "w", encoding="utf-8").write("".join(out))
-          print("Telegram PCH disabled")
+          print("Telegram PCH replaced by forced include")
           PY
       - name: First set up.
         shell: bash
