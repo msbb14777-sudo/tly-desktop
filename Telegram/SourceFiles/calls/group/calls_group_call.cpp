@@ -3107,9 +3107,9 @@ bool GroupCall::tryCreateController() {
 			});
 			return result;
 		},
+		.disableOutgoingAudioProcessing = true,
 		.videoContentType = tgcalls::VideoContentType::Generic,
 		.initialEnableNoiseSuppression = false,
-		.disableOutgoingAudioProcessing = true,
 		.videoCodecPreferences = lookupVideoCodecPreferences(),
 		.requestMediaChannelDescriptions = [=, call = base::make_weak(this)](
 			const std::vector<uint32_t> &ssrcs,
