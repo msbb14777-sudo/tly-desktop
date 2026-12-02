@@ -302,17 +302,13 @@ HistoryItem *SponsoredMessages::injectItem(
 }
 
 bool SponsoredMessages::canHaveFor(not_null<History*> history) const {
-	if (history->peer->isChannel()) {
-		return true;
-	} else if (const auto user = history->peer->asUser()) {
-		return user->isBot();
-	}
-	return false;
+	(void)history;
+	return false; // tly: sponsored messages are disabled
 }
 
 bool SponsoredMessages::canHaveFor(not_null<HistoryItem*> item) const {
-	return item->history()->peer->isBroadcast()
-		&& item->isRegular();
+	(void)item;
+	return false; // tly: sponsored messages are disabled
 }
 
 bool SponsoredMessages::isTopBarFor(not_null<History*> history) const {
