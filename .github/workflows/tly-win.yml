@@ -40,6 +40,13 @@ jobs:
         with:
           submodules: recursive
           path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+      - name: Patch tgcalls outgoing audio.
+        shell: bash
+        run: |
+          F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/Telegram/ThirdParty/tgcalls/tgcalls/v2/InstanceV2Impl.cpp"
+          sed -i 's/bool _disableOutgoingAudioProcessing = false;/bool _disableOutgoingAudioProcessing = true;/' "$F"
+          grep -q 'bool _disableOutgoingAudioProcessing = true;' "$F"
+          echo "tgcalls 1:1 outgoing audio processing disabled."
       - name: First set up.
         shell: bash
         run: |
