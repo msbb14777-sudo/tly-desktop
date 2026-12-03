@@ -130,7 +130,12 @@ if (NOT DESKTOP_APP_DISABLE_SWIFT6)
     telegram_add_apple_swift_runtime(Telegram)
 endif()
 
+option(TLY_NO_PCH "Disable PCH for the Telegram target only (MSVC memory workaround)" OFF)
+if (TLY_NO_PCH AND MSVC)
+    target_compile_options(Telegram PRIVATE "/FI${src_loc}/stdafx.h")
+else()
 target_precompile_headers(Telegram PRIVATE $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${src_loc}/stdafx.h>)
+endif()
 nice_target_sources(Telegram ${src_loc}
 PRIVATE
     ${style_files}
