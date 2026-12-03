@@ -47,6 +47,33 @@ jobs:
           mkdir -p "$(dirname "$F")"
           printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n</Project>\n' > "$F"
           cat "$F"
+      - name: Patch Telegram IPO.
+        shell: bash
+        run: |
+          F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/Telegram/CMakeLists.txt"
+          F="$F" python - <<'PY'
+          import os
+          p = os.environ["F"]
+          s = open(p, encoding="utf-8").read()
+          anchor = "target_precompile_headers(Telegram PRIVATE"
+          out = []
+          done = False
+          for line in s.splitlines(keepends=True):
+              out.append(line)
+              if not done and anchor in line:
+                  out.append(
+                      "if (MSVC)\n"
+                      "    set_target_properties(Telegram PROPERTIES\n"
+                      "        INTERPROCEDURAL_OPTIMIZATION_RELEASE FALSE\n"
+                      "        INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO FALSE\n"
+                      "        INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL FALSE)\n"
+                      "endif()\n"
+                  )
+                  done = True
+          assert done, "PCH anchor not found"
+          open(p, "w", encoding="utf-8").write("".join(out))
+          print("Telegram IPO disabled")
+          PY
       - name: Patch tgcalls outgoing audio.
         shell: bash
         run: |
