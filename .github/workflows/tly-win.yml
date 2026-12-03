@@ -40,6 +40,13 @@ jobs:
         with:
           submodules: recursive
           path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+      - name: Disable MSBuild structured output.
+        shell: bash
+        run: |
+          F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/out/Directory.Build.props"
+          mkdir -p "$(dirname "$F")"
+          printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n</Project>\n' > "$F"
+          cat "$F"
       - name: Patch tgcalls outgoing audio.
         shell: bash
         run: |

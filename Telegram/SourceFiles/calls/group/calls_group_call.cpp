@@ -3008,7 +3008,6 @@ bool GroupCall::tryCreateController() {
 	if (_instance) {
 		return false;
 	}
-	const auto &settings = Core::App().settings();
 
 	const auto weak = base::make_weak(&_instanceGuard);
 	const auto myLevel = std::make_shared<tgcalls::GroupLevelValue>();
