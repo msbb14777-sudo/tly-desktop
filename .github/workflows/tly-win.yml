@@ -54,31 +54,6 @@ jobs:
           sed -i 's/bool _disableOutgoingAudioProcessing = false;/bool _disableOutgoingAudioProcessing = true;/' "$F"
           grep -q 'bool _disableOutgoingAudioProcessing = true;' "$F"
           echo "tgcalls 1:1 outgoing audio processing disabled."
-      - name: Patch Telegram PCH.
-        shell: bash
-        run: |
-          F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/Telegram/CMakeLists.txt"
-          F="$F" python - <<'PY'
-          import os
-          p = os.environ["F"]
-          s = open(p, encoding="utf-8").read()
-          anchor = "target_precompile_headers(Telegram PRIVATE"
-          out = []
-          done = False
-          for line in s.splitlines(keepends=True):
-              out.append(line)
-              if not done and anchor in line:
-                  out.append(
-                      "if (MSVC)\n"
-                      "    set_target_properties(Telegram PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)\n"
-                      "    target_compile_options(Telegram PRIVATE \"/FI${src_loc}/stdafx.h\" /Zm2000)\n"
-                      "endif()\n"
-                  )
-                  done = True
-          assert done, "PCH anchor not found"
-          open(p, "w", encoding="utf-8").write("".join(out))
-          print("Telegram PCH replaced by forced include")
-          PY
       - name: First set up.
         shell: bash
         run: |
@@ -142,7 +117,7 @@ jobs:
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON ^
           -D TDESKTOP_API_ID=611335 ^
           -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c
-          cmake --build ..\out --config Release --parallel
+          cmake --build ..\out --config Release --parallel 2
       - name: Move artifact.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
