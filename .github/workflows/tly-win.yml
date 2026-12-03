@@ -67,6 +67,7 @@ jobs:
                       "        INTERPROCEDURAL_OPTIMIZATION_RELEASE FALSE\n"
                       "        INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO FALSE\n"
                       "        INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL FALSE)\n"
+                      "    target_compile_options(Telegram PRIVATE \"/O1\")\n"
                       "endif()\n"
                   )
                   done = True
