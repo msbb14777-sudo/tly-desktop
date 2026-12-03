@@ -45,7 +45,8 @@ jobs:
         run: |
           F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/out/Directory.Build.props"
           mkdir -p "$(dirname "$F")"
-          printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n</Project>\n' > "$F"
+          STD="$(cygpath -w "$(dirname "$F")/../Telegram/SourceFiles/stdafx.h" 2>/dev/null || echo "$TBUILD\\$REPO_NAME\\Telegram\\SourceFiles\\stdafx.h")"
+          printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n  <ItemDefinitionGroup>\n    <ClCompile>\n      <ForcedIncludeFiles>%s</ForcedIncludeFiles>\n    </ClCompile>\n  </ItemDefinitionGroup>\n</Project>\n' "$STD" > "$F"
           cat "$F"
       - name: Patch Telegram IPO.
         shell: bash
@@ -166,12 +167,13 @@ jobs:
           call configure.bat x64 ^
           -D CMAKE_CONFIGURATION_TYPES=Release ^
           -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+          -D CMAKE_DISABLE_PRECOMPILE_HEADERS=ON ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON ^
           -D TDESKTOP_API_ID=611335 ^
           -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c
           set CL=/Zm2000
-          cmake --build ..\out --config Release --parallel 1
+          cmake --build ..\out --config Release --parallel 4
       - name: Move artifact.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
