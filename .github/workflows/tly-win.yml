@@ -127,6 +127,28 @@ jobs:
       - name: Free up some disk space.
         shell: bash
         run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete
+      - name: Warm up pagefile.
+        shell: pwsh
+        run: |
+          $blocks = New-Object System.Collections.ArrayList
+          $ok = 0
+          for ($i = 0; $i -lt 36; $i++) {
+            try {
+              $b = New-Object byte[] (1GB)
+              for ($j = 0; $j -lt $b.Length; $j += 8192) { $b[$j] = 1 }
+              [void]$blocks.Add($b)
+              $ok += 1
+            } catch {
+              Write-Host "Alloc stopped at $ok GB: $_"
+              break
+            }
+          }
+          $blocks.Clear()
+          [GC]::Collect()
+          Start-Sleep -Seconds 3
+          Write-Host "Touched $ok GB"
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object { Write-Host "Pagefile: $($_.Name) $($_.AllocatedBaseSize) MB" }
+          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { Write-Host ('CommitLimit: {0:N1} GB' -f ($_.CookedValue / 1GB)) }
       - name: Save libraries cache.
         if: success()
         continue-on-error: true
@@ -146,7 +168,7 @@ jobs:
           -D TDESKTOP_API_ID=611335 ^
           -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c
           set CL=/Zm2000
-          cmake --build ..\out --config Release --parallel 1
+          cmake --build ..\out --config Release --parallel 2
       - name: Move artifact.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
