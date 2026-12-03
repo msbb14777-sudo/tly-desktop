@@ -127,12 +127,15 @@ jobs:
       - name: Free up some disk space.
         shell: bash
         run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete
+      - name: Start memory logger.
+        shell: pwsh
+        run: Start-Process pwsh -ArgumentList '-NoProfile','-EncodedCommand','JABsAG8AZwAgAD0AIABKAG8AaQBuAC0AUABhAHQAaAAgACQAZQBuAHYAOgBUAEIAVQBJAEwARAAgACcAbQBlAG0AbABvAGcALgB0AHgAdAAnAAoAdwBoAGkAbABlACAAKAAkAHQAcgB1AGUAKQAgAHsACgAgACAAJABjAGwAIAA9ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIABjAGwALABsAGkAbgBrACwATQBTAEIAdQBpAGwAZAAgAC0ARQByAHIAbwByAEEAYwB0AGkAbwBuACAAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQAgAHwAIABNAGUAYQBzAHUAcgBlAC0ATwBiAGoAZQBjAHQAIAAtAFAAcgBvAHAAZQByAHQAeQAgAFcAbwByAGsAaQBuAGcAUwBlAHQANgA0ACAALQBTAHUAbQApAC4AUwB1AG0AIAAvACAAMQBHAEIACgAgACAAJABwAGYAIAA9ACAAKABHAGUAdAAtAEMAaQBtAEkAbgBzAHQAYQBuAGMAZQAgAFcAaQBuADMAMgBfAFAAYQBnAGUARgBpAGwAZQBVAHMAYQBnAGUAIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAIAB8ACAATQBlAGEAcwB1AHIAZQAtAE8AYgBqAGUAYwB0ACAALQBQAHIAbwBwAGUAcgB0AHkAIABBAGwAbABvAGMAYQB0AGUAZABCAGEAcwBlAFMAaQB6AGUAIAAtAFMAdQBtACkALgBTAHUAbQAgAC8AIAAxADAAMgA0AAoAIAAgACQAbABpAG0AIAA9ACAAKABHAGUAdAAtAEMAbwB1AG4AdABlAHIAIAAnAFwATQBlAG0AbwByAHkAXABDAG8AbQBtAGkAdAAgAEwAaQBtAGkAdAAnACkALgBDAG8AdQBuAHQAZQByAFMAYQBtAHAAbABlAHMALgBDAG8AbwBrAGUAZABWAGEAbAB1AGUAIAAvACAAMQBHAEIACgAgACAAJABjAG8AbQAgAD0AIAAoAEcAZQB0AC0AQwBvAHUAbgB0AGUAcgAgACcAXABNAGUAbQBvAHIAeQBcAEMAbwBtAG0AaQB0AHQAZQBkACAAQgB5AHQAZQBzACcAKQAuAEMAbwB1AG4AdABlAHIAUwBhAG0AcABsAGUAcwAuAEMAbwBvAGsAZQBkAFYAYQBsAHUAZQAgAC8AIAAxAEcAQgAKACAAIAAkAHQAIAA9ACAARwBlAHQALQBEAGEAdABlACAALQBGAG8AcgBtAGEAdAAgACcASABIADoAbQBtADoAcwBzACcACgAgACAAJwB7ADAAfQAgAGMAbwBtAG0AaQB0AEwAaQBtAGkAdAA9AHsAMQA6AE4AMQB9ACAAYwBvAG0AbQBpAHQAdABlAGQAPQB7ADIAOgBOADEAfQAgAHAAYQBnAGUAZgBpAGwAZQA9AHsAMwA6AE4AMQB9AEcAQgAgAGMAbABNAHMAYgB1AGkAbABkAD0AewA0ADoATgAxAH0ARwBCACcAIAAtAGYAIAAkAHQALAAkAGwAaQBtACwAJABjAG8AbQAsACQAcABmACwAJABjAGwAIAB8ACAATwB1AHQALQBGAGkAbABlACAALQBBAHAAcABlAG4AZAAgAC0ARgBpAGwAZQBQAGEAdABoACAAJABsAG8AZwAKACAAIABTAHQAYQByAHQALQBTAGwAZQBlAHAAIAAtAFMAZQBjAG8AbgBkAHMAIAAxADUACgB9AAoA'
       - name: Warm up pagefile.
         shell: pwsh
         run: |
           $blocks = New-Object System.Collections.ArrayList
           $ok = 0
-          for ($i = 0; $i -lt 36; $i++) {
+          for ($i = 0; $i -lt 64; $i++) {
             try {
               $b = New-Object byte[] (1GB)
               for ($j = 0; $j -lt $b.Length; $j += 8192) { $b[$j] = 1 }
@@ -186,3 +189,10 @@ jobs:
           name: tly-windows-x64
           path: artifact\tly\
           retention-days: 14
+      - name: Dump memory log.
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:TBUILD 'memlog.txt'
+          if (Test-Path $log) { Get-Content $log -Tail 40 } else { "no memlog" }
+          Get-ChildItem -Path (Join-Path $env:TBUILD 'tly-desktop\out') -Recurse -Filter '*.pch' -ErrorAction SilentlyContinue | ForEach-Object { "PCH: $($_.FullName) $([math]::Round($_.Length/1GB,2)) GB" }
