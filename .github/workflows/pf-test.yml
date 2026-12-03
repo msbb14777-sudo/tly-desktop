@@ -8,24 +8,23 @@ jobs:
       - name: Report memory
         shell: pwsh
         run: |
-          $cs = Get-CimInstance Win32_ComputerSystem
-          "AutomaticManagedPagefile: $($cs.AutomaticManagedPagefile)"
           Get-CimInstance Win32_PageFileSetting | ForEach-Object { "Setting: $($_.Name) init=$($_.InitialSize) max=$($_.MaximumSize)" }
-          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage: $($_.Name) alloc=$($_.AllocatedBaseSize)MB peak=$($_.PeakUsage)MB" }
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
           (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-          (Get-Counter '\Memory\Committed Bytes').CounterSamples | ForEach-Object { "Committed: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-          "FreeC: $([math]::Round((Get-PSDrive C).Free/1GB,1)) GB FreeD: $([math]::Round((Get-PSDrive D).Free/1GB,1)) GB"
-      - name: Try add D pagefile
+      - name: Grow D pagefile
         shell: pwsh
         run: |
-          try {
-            Set-CimInstance -InputObject (Get-CimInstance Win32_PageFileSetting) -Property @{InitialSize=0;MaximumSize=0} -ErrorAction Stop
-            "Set system-managed on existing pagefile OK"
-          } catch { "Set failed: $_" }
-          try {
-            New-CimInstance -ClassName Win32_PageFileSetting -Property @{Name="D:\pagefile.sys";InitialSize=32768;MaximumSize=65536} -ErrorAction Stop | Out-Null
-            "New D pagefile created"
-          } catch { "New failed: $_" }
-          Start-Sleep -Seconds 5
+          $pf = Get-CimInstance Win32_PageFileSetting
+          Set-CimInstance -InputObject $pf -Property @{InitialSize=[uint32]32768; MaximumSize=[uint32]65536} -ErrorAction Stop
+          "Set D pagefile to 32-64GB"
+          Start-Sleep -Seconds 15
+          Get-CimInstance Win32_PageFileSetting | ForEach-Object { "Setting after: $($_.Name) init=$($_.InitialSize) max=$($_.MaximumSize)" }
           Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage after: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
           (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit after: $([math]::Round($_.CookedValue/1GB,1)) GB" }
+          Start-Sleep -Seconds 20
+          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit later: $([math]::Round($_.CookedValue/1GB,1)) GB" }
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage later: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
+      - name: Check commit via systeminfo
+        shell: cmd
+        run: |
+          systeminfo | findstr /C:"Virtual Memory"
