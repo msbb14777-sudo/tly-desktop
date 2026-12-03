@@ -8,27 +8,26 @@ jobs:
       - name: Report memory
         shell: pwsh
         run: |
-          Get-CimInstance Win32_PageFileSetting | ForEach-Object { "Setting: $($_.Name) init=$($_.InitialSize) max=$($_.MaximumSize)" }
           Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
           (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-      - name: Resize C pagefile
+      - name: Warm up pagefile
         shell: pwsh
         run: |
-          $pf = Get-CimInstance Win32_PageFileSetting | Where-Object { $_.Name -like 'C:*' }
-          Set-CimInstance -InputObject $pf -Property @{InitialSize=[uint32]32768; MaximumSize=[uint32]65536} -ErrorAction Stop
-          "Set C pagefile 32-64GB"
-          Start-Sleep -Seconds 10
-          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage after: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
-          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit after: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-      - name: Allocate memory to force growth
-        shell: pwsh
-        run: |
-          $a = New-Object 'System.Byte[][]' 6
-          for ($i=0; $i -lt 6; $i++) { $a[$i] = New-Object byte[] (2GB) }
-          for ($i=0; $i -lt 6; $i++) { for ($j=0; $j -lt $a[$i].Length; $j+=4096) { $a[$i][$j] = 1 } }
-          "Allocated 12GB"
-          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage after alloc: $($_.Name) alloc=$($_.AllocatedBaseSize)MB peak=$($_.PeakUsage)MB" }
-          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit after alloc: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-          (Get-Counter '\Memory\Committed Bytes').CounterSamples | ForEach-Object { "Committed after alloc: $([math]::Round($_.CookedValue/1GB,1)) GB" }
-          $a = $null
+          $blocks = New-Object System.Collections.ArrayList
+          $total = 0
+          try {
+            for ($i = 0; $i -lt 24; $i++) {
+              $b = New-Object byte[] (1GB)
+              for ($j = 0; $j -lt $b.Length; $j += 4096) { $b[$j] = 1 }
+              [void]$blocks.Add($b)
+              $total += 1
+            }
+          } catch { "Alloc failed at $total GB: $_" }
+          "Touched $total GB"
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage warm: $($_.Name) alloc=$($_.AllocatedBaseSize)MB peak=$($_.PeakUsage)MB" }
+          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit warm: $([math]::Round($_.CookedValue/1GB,1)) GB" }
+          $blocks.Clear()
           [GC]::Collect()
+          Start-Sleep -Seconds 3
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object { "Usage after free: $($_.Name) alloc=$($_.AllocatedBaseSize)MB" }
+          (Get-Counter '\Memory\Commit Limit').CounterSamples | ForEach-Object { "CommitLimit after free: $([math]::Round($_.CookedValue/1GB,1)) GB" }
