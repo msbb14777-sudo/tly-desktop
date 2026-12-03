@@ -46,7 +46,7 @@ jobs:
           F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/out/Telegram/Directory.Build.props"
           mkdir -p "$(dirname "$F")"
           STD="$(cygpath -w "$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/Telegram/SourceFiles/stdafx.h")"
-          printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n  <ItemDefinitionGroup>\n    <ClCompile>\n      <ForcedIncludeFiles>%s</ForcedIncludeFiles>\n    </ClCompile>\n  </ItemDefinitionGroup>\n</Project>\n' "$STD" > "$F"
+          printf '<Project>\n  <PropertyGroup>\n    <UseStructuredOutput>false</UseStructuredOutput>\n  </PropertyGroup>\n  <ItemDefinitionGroup Condition="&apos;$(MSBuildProjectName)&apos; == &apos;Telegram&apos;">\n    <ClCompile>\n      <ForcedIncludeFiles>%s</ForcedIncludeFiles>\n    </ClCompile>\n  </ItemDefinitionGroup>\n</Project>\n' "$STD" > "$F"
           cat "$F"
       - name: Patch Telegram IPO.
         shell: bash
