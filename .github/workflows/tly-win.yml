@@ -173,7 +173,11 @@ jobs:
           -D TDESKTOP_API_ID=611335 ^
           -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c
           set CL=/Zm2000
-          cmake --build ..\out --config Release --parallel 4
+          cmake --build ..\out --config Release --parallel 3
+          if errorlevel 1 (
+            echo First pass failed, finishing remaining files serially...
+            cmake --build ..\out --config Release --parallel 2
+          )
       - name: Move artifact.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
