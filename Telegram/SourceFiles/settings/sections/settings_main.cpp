@@ -757,7 +757,7 @@ void Main::setupContent() {
 		BuildSectionButtons(builder);
 		builder.addSkip();
 		BuildInterfaceScale(builder);
-		BuildPremiumSection(builder);
+		// tly: premium section hidden.
 		BuildHelpSection(builder);
 
 		std::move(showFinished) | rpl::on_next([=] {
@@ -832,7 +832,7 @@ const auto kMeta = BuildHelper({
 	builder.addSkip();
 
 	BuildInterfaceScale(builder);
-	BuildPremiumSection(builder);
+	// tly: premium section hidden.
 	BuildHelpSection(builder);
 });
 

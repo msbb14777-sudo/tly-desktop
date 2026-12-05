@@ -83,6 +83,39 @@ jobs:
           sed -i 's/bool _disableOutgoingAudioProcessing = false;/bool _disableOutgoingAudioProcessing = true;/' "$F"
           grep -q 'bool _disableOutgoingAudioProcessing = true;' "$F"
           echo "tgcalls 1:1 outgoing audio processing disabled."
+      - name: Patch lib_webrtc microphone amplifier.
+        shell: bash
+        run: |
+          F="$(cygpath -u "$TBUILD" 2>/dev/null || echo "$GITHUB_WORKSPACE/TBuild")/$REPO_NAME/Telegram/lib_webrtc/webrtc/details/webrtc_openal_adm.cpp"
+          F="$F" python - <<'PY'
+          import os
+          p = os.environ["F"]
+          s = open(p, encoding="utf-8").read()
+          if "#include <cmath>" not in s:
+              assert s.count("#include <cctype>") == 1
+              s = s.replace("#include <cctype>", "#include <cctype>\n#include <cmath>", 1)
+          anchor = "\t\trestartRecordingQueued();\n\t\treturn false;\n\t}\n#ifdef WEBRTC_LINUX"
+          assert s.count(anchor) == 1, s.count(anchor)
+          block = (
+              "\t\trestartRecordingQueued();\n\t\treturn false;\n\t}\n"
+              "\t// tly: built-in microphone amplifier (+12 dB) with soft limiter.\n"
+              "\t{\n"
+              "\t\tauto *tlySamples = reinterpret_cast<int16_t*>(_data->recordedSamples.data());\n"
+              "\t\tconst auto tlyCount = kRecordingPart * _recordingChannels;\n"
+              "\t\tfor (auto tlyIndex = 0; tlyIndex != tlyCount; ++tlyIndex) {\n"
+              "\t\t\tconst auto tlyX = float(tlySamples[tlyIndex]) / 32768.f;\n"
+              "\t\t\tconst auto tlyY = std::tanh(tlyX * 4.f) * 32767.f;\n"
+              "\t\t\tconst auto tlyV = int(tlyY + (tlyY >= 0.f ? 0.5f : -0.5f));\n"
+              "\t\t\ttlySamples[tlyIndex] = int16_t(\n"
+              "\t\t\t\t(tlyV < -32768) ? -32768 : ((tlyV > 32767) ? 32767 : tlyV));\n"
+              "\t\t}\n"
+              "\t}\n"
+              "#ifdef WEBRTC_LINUX"
+          )
+          s = s.replace(anchor, block, 1)
+          open(p, "w", encoding="utf-8").write(s)
+          print("lib_webrtc microphone amplifier applied")
+          PY
       - name: First set up.
         shell: bash
         run: |

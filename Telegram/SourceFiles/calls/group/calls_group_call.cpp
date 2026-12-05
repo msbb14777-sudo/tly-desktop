@@ -1121,9 +1121,8 @@ void GroupCall::subscribeToReal(not_null<Data::GroupCall*> real) {
 
 void GroupCall::checkGlobalShortcutAvailability() {
 	auto &settings = Core::App().settings();
-	if (!settings.groupCallPushToTalk()) {
-		return;
-	} else if (!base::GlobalShortcutsAllowed()) {
+	// tly: push-to-talk is removed; never gate the microphone by shortcut.
+	if (settings.groupCallPushToTalk()) {
 		settings.setGroupCallPushToTalk(false);
 		Core::App().saveSettingsDelayed();
 	}

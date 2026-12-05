@@ -1724,6 +1724,8 @@ void ShowPremiumPromoToast(
 		std::shared_ptr<ChatHelpers::Show> show,
 		TextWithEntities textWithLink,
 		const QString &ref) {
+	// tly: premium promos are disabled.
+	return;
 	ShowPremiumPromoToast(show, [=](
 			not_null<::Main::Session*> session) {
 		Expects(&show->session() == session);
@@ -1738,6 +1740,8 @@ void ShowPremiumPromoToast(
 			not_null<::Main::Session*>)> resolveWindow,
 		TextWithEntities textWithLink,
 		const QString &ref) {
+	// tly: premium promos are disabled.
+	return;
 	using WeakToast = base::weak_ptr<Ui::Toast::Instance>;
 	const auto toast = std::make_shared<WeakToast>();
 	(*toast) = show->showToast({

@@ -385,6 +385,7 @@ void SettingsBox(
 			crl::time delay = 0;
 			bool recording = false;
 		};
+#if 0 // tly: push-to-talk setting removed
 		if (base::GlobalShortcutsAvailable()) {
 			const auto state = box->lifetime().make_state<PushToTalkState>();
 			if (!base::GlobalShortcutsAllowed()) {
@@ -592,6 +593,7 @@ void SettingsBox(
 			box->lifetime().make_state<base::unique_qptr<QObject>>(
 				base::install_event_filter(box, std::move(boxKeyFilter)));
 		}
+#endif // tly: push-to-talk setting removed
 
 		Ui::AddSkip(layout);
 		//Ui::AddDivider(layout);
