@@ -1,14 +1,22 @@
 name: tly Windows build
 on:
   workflow_dispatch:
+    inputs:
+      only_cache:
+        description: "Only build and cache libraries (no exe)"
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
 jobs:
   windows:
     name: Windows x64 Release
     runs-on: windows-latest
     timeout-minutes: 358
     env:
-      UPLOAD_ARTIFACT: "true"
-      ONLY_CACHE: "false"
+      UPLOAD_ARTIFACT: ${{ inputs.only_cache == 'true' && 'false' || 'true' }}
+      ONLY_CACHE: ${{ inputs.only_cache || 'false' }}
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
     defaults:
       run:
@@ -157,9 +165,6 @@ jobs:
         run: |
           set CARGO_INCREMENTAL=0
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
-      - name: Free up some disk space.
-        shell: bash
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete
       - name: Start memory logger.
         shell: pwsh
         run: Start-Process pwsh -ArgumentList '-NoProfile','-EncodedCommand','JABsAG8AZwAgAD0AIABKAG8AaQBuAC0AUABhAHQAaAAgACQAZQBuAHYAOgBUAEIAVQBJAEwARAAgACcAbQBlAG0AbABvAGcALgB0AHgAdAAnAAoAdwBoAGkAbABlACAAKAAkAHQAcgB1AGUAKQAgAHsACgAgACAAJABjAGwAIAA9ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIABjAGwALABsAGkAbgBrACwATQBTAEIAdQBpAGwAZAAgAC0ARQByAHIAbwByAEEAYwB0AGkAbwBuACAAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQAgAHwAIABNAGUAYQBzAHUAcgBlAC0ATwBiAGoAZQBjAHQAIAAtAFAAcgBvAHAAZQByAHQAeQAgAFcAbwByAGsAaQBuAGcAUwBlAHQANgA0ACAALQBTAHUAbQApAC4AUwB1AG0AIAAvACAAMQBHAEIACgAgACAAJABwAGYAIAA9ACAAKABHAGUAdAAtAEMAaQBtAEkAbgBzAHQAYQBuAGMAZQAgAFcAaQBuADMAMgBfAFAAYQBnAGUARgBpAGwAZQBVAHMAYQBnAGUAIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAIAB8ACAATQBlAGEAcwB1AHIAZQAtAE8AYgBqAGUAYwB0ACAALQBQAHIAbwBwAGUAcgB0AHkAIABBAGwAbABvAGMAYQB0AGUAZABCAGEAcwBlAFMAaQB6AGUAIAAtAFMAdQBtACkALgBTAHUAbQAgAC8AIAAxADAAMgA0AAoAIAAgACQAbABpAG0AIAA9ACAAKABHAGUAdAAtAEMAbwB1AG4AdABlAHIAIAAnAFwATQBlAG0AbwByAHkAXABDAG8AbQBtAGkAdAAgAEwAaQBtAGkAdAAnACkALgBDAG8AdQBuAHQAZQByAFMAYQBtAHAAbABlAHMALgBDAG8AbwBrAGUAZABWAGEAbAB1AGUAIAAvACAAMQBHAEIACgAgACAAJABjAG8AbQAgAD0AIAAoAEcAZQB0AC0AQwBvAHUAbgB0AGUAcgAgACcAXABNAGUAbQBvAHIAeQBcAEMAbwBtAG0AaQB0AHQAZQBkACAAQgB5AHQAZQBzACcAKQAuAEMAbwB1AG4AdABlAHIAUwBhAG0AcABsAGUAcwAuAEMAbwBvAGsAZQBkAFYAYQBsAHUAZQAgAC8AIAAxAEcAQgAKACAAIAAkAHQAIAA9ACAARwBlAHQALQBEAGEAdABlACAALQBGAG8AcgBtAGEAdAAgACcASABIADoAbQBtADoAcwBzACcACgAgACAAJwB7ADAAfQAgAGMAbwBtAG0AaQB0AEwAaQBtAGkAdAA9AHsAMQA6AE4AMQB9ACAAYwBvAG0AbQBpAHQAdABlAGQAPQB7ADIAOgBOADEAfQAgAHAAYQBnAGUAZgBpAGwAZQA9AHsAMwA6AE4AMQB9AEcAQgAgAGMAbABNAHMAYgB1AGkAbABkAD0AewA0ADoATgAxAH0ARwBCACcAIAAtAGYAIAAkAHQALAAkAGwAaQBtACwAJABjAG8AbQAsACQAcABmACwAJABjAGwAIAB8ACAATwB1AHQALQBGAGkAbABlACAALQBBAHAAcABlAG4AZAAgAC0ARgBpAGwAZQBQAGEAdABoACAAJABsAG8AZwAKACAAIABTAHQAYQByAHQALQBTAGwAZQBlAHAAIAAtAFMAZQBjAG8AbgBkAHMAIAAxADUACgB9AAoA'
