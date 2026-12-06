@@ -28,8 +28,7 @@ jobs:
           exit 0
       - name: Prepare directories.
         run: |
-          mkdir %userprofile%\TBuild\Libraries
-          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          mkdir %GITHUB_WORKSPACE%\TBuild\Libraries
           echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
           echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
       - name: Get repository name.
@@ -210,6 +209,10 @@ jobs:
           if errorlevel 1 (
             echo First pass failed, finishing remaining files serially...
             cmake --build ..\out --config Release --parallel 2
+          )
+          if errorlevel 1 (
+            echo Second pass failed, retrying remaining files one by one...
+            cmake --build ..\out --config Release --parallel 1
           )
       - name: Move artifact.
         if: env.UPLOAD_ARTIFACT == 'true'
