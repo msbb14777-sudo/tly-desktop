@@ -283,7 +283,7 @@ void BuildMicBoostSection(SectionBuilder &builder) {
 	}, [] {
 		return SearchEntry{
 			.id = u"calls/micboost/gain"_q,
-			.title = rpl::single(u"قوة المضخم — Boost level"_q),
+			.title = u"قوة المضخم — Boost level"_q,
 			.keywords = { u"mic"_q, u"boost"_q, u"مضخم"_q },
 		};
 	});
