@@ -100,28 +100,62 @@ jobs:
           s = open(p, encoding="utf-8").read()
           if "#include <cmath>" not in s:
               assert s.count("#include <cctype>") == 1
-              s = s.replace("#include <cctype>", "#include <cctype>\n#include <cmath>", 1)
+              s = s.replace("#include <cctype>", "#include <cctype>\n#include <cmath>\n#include <atomic>", 1)
+          assert "#include <atomic>" in s
+          ns_anchor = "namespace Webrtc::details {"
+          assert s.count(ns_anchor) == 1, s.count(ns_anchor)
+          boost_state = (
+              "namespace tly::micboost {\n"
+              "namespace {\n"
+              "std::atomic<bool> g_enabled{true};\n"
+              "std::atomic<int> g_gainDb{30};\n"
+              "} // namespace\n"
+              "\n"
+              "void SetEnabled(bool enabled) {\n"
+              "\tg_enabled.store(enabled);\n"
+              "}\n"
+              "\n"
+              "void SetGainDb(int db) {\n"
+              "\tg_gainDb.store(db);\n"
+              "}\n"
+              "\n"
+              "bool Enabled() {\n"
+              "\treturn g_enabled.load();\n"
+              "}\n"
+              "\n"
+              "int GainDb() {\n"
+              "\treturn g_gainDb.load();\n"
+              "}\n"
+              "\n"
+              "} // namespace tly::micboost\n"
+              "\n"
+          )
+          s = s.replace(ns_anchor, boost_state + ns_anchor, 1)
           anchor = "\t\trestartRecordingQueued();\n\t\treturn false;\n\t}\n#ifdef WEBRTC_LINUX"
           assert s.count(anchor) == 1, s.count(anchor)
           block = (
               "\t\trestartRecordingQueued();\n\t\treturn false;\n\t}\n"
-              "\t// tly: built-in microphone amplifier (+30 dB) with soft limiter.\n"
+              "\t// tly: built-in microphone amplifier with adjustable gain (0..30 dB).\n"
               "\t{\n"
-              "\t\tauto *tlySamples = reinterpret_cast<int16_t*>(_data->recordedSamples.data());\n"
-              "\t\tconst auto tlyCount = kRecordingPart * _recordingChannels;\n"
-              "\t\tfor (auto tlyIndex = 0; tlyIndex != tlyCount; ++tlyIndex) {\n"
-              "\t\t\tconst auto tlyX = float(tlySamples[tlyIndex]) / 32768.f;\n"
-              "\t\t\tconst auto tlyY = std::tanh(tlyX * 30.f) * 32767.f;\n"
-              "\t\t\tconst auto tlyV = int(tlyY + (tlyY >= 0.f ? 0.5f : -0.5f));\n"
-              "\t\t\ttlySamples[tlyIndex] = int16_t(\n"
-              "\t\t\t\t(tlyV < -32768) ? -32768 : ((tlyV > 32767) ? 32767 : tlyV));\n"
+              "\t\tconst auto tlyDb = tly::micboost::GainDb();\n"
+              "\t\tif (tly::micboost::Enabled() && tlyDb > 0) {\n"
+              "\t\t\tconst auto tlyGain = float(std::pow(10., tlyDb / 20.));\n"
+              "\t\t\tauto *tlySamples = reinterpret_cast<int16_t*>(_data->recordedSamples.data());\n"
+              "\t\t\tconst auto tlyCount = kRecordingPart * _recordingChannels;\n"
+              "\t\t\tfor (auto tlyIndex = 0; tlyIndex != tlyCount; ++tlyIndex) {\n"
+              "\t\t\t\tconst auto tlyX = float(tlySamples[tlyIndex]) / 32768.f;\n"
+              "\t\t\t\tconst auto tlyY = std::tanh(tlyX * tlyGain) * 32767.f;\n"
+              "\t\t\t\tconst auto tlyV = int(tlyY + (tlyY >= 0.f ? 0.5f : -0.5f));\n"
+              "\t\t\t\ttlySamples[tlyIndex] = int16_t(\n"
+              "\t\t\t\t\t(tlyV < -32768) ? -32768 : ((tlyV > 32767) ? 32767 : tlyV));\n"
+              "\t\t\t}\n"
               "\t\t}\n"
               "\t}\n"
               "#ifdef WEBRTC_LINUX"
           )
           s = s.replace(anchor, block, 1)
           open(p, "w", encoding="utf-8").write(s)
-          print("lib_webrtc microphone amplifier applied")
+          print("lib_webrtc microphone amplifier applied (adjustable gain)")
           PY
       - name: First set up.
         shell: bash

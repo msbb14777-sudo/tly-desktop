@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/timer.h"
 #include "calls/calls_call.h"
 #include "calls/calls_instance.h"
+#include "calls/calls_mic_boost.h"
 #include "calls/calls_video_bubble.h"
 #include "core/application.h"
 #include "core/core_settings.h"
@@ -20,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "platform/platform_specific.h"
 #include "settings/sections/settings_main.h"
 #include "settings/settings_builder.h"
+#include "settings/settings_common.h"
 #include "settings/settings_common_session.h"
 #include "tgcalls/VideoCaptureInterface.h"
 #include "ui/boxes/confirm_box.h"
@@ -215,6 +217,74 @@ void BuildInputSection(
 			.id = u"calls/input/device"_q,
 			.title = tr::lng_settings_call_input_device(tr::now),
 			.keywords = { u"microphone"_q, u"input"_q, u"capture"_q },
+		};
+	});
+}
+
+void BuildMicBoostSection(SectionBuilder &builder) {
+	const auto settings = &Core::App().settings();
+
+	builder.addSkip();
+	builder.addDivider();
+	builder.addSkip();
+	builder.addSubsectionTitle({
+		.id = u"calls/micboost"_q,
+		.title = rpl::single(u"مضخم الميكروفون — Mic boost"_q),
+		.keywords = { u"mic"_q, u"boost"_q, u"amplifier"_q, u"مضخم"_q },
+	});
+
+	const auto toggle = builder.addCheckbox({
+		.id = u"calls/micboost/enabled"_q,
+		.title = rpl::single(u"تشغيل المضخم — Boost on"_q),
+		.checked = tly::micboost::Enabled(),
+		.keywords = { u"mic"_q, u"boost"_q, u"مضخم"_q },
+	});
+	if (toggle) {
+		toggle->checkedValue() | rpl::on_next([=](bool checked) {
+			tly::micboost::SaveToSettings(
+				*settings,
+				checked,
+				tly::micboost::GainDb());
+			Core::App().saveSettingsDelayed();
+		}, toggle->lifetime());
+	}
+
+	builder.add([settings](const WidgetContext &ctx) {
+		const auto container = ctx.container.get();
+		auto sliderWithLabel = MakeSliderWithLabel(
+			container,
+			st::settingsScale,
+			st::settingsScaleLabel,
+			st::normalFont->spacew * 2,
+			st::settingsScaleLabel.style.font->width("30 dB"),
+			true);
+		const auto slider = sliderWithLabel.slider;
+		const auto label = sliderWithLabel.label;
+		const auto updateLabel = [=](int db) {
+			label->setText(QString::number(db) + u" dB"_q);
+		};
+		updateLabel(tly::micboost::GainDb());
+		slider->setPseudoDiscrete(
+			tly::micboost::kMaxGainDb + 1,
+			[](int index) { return index; },
+			tly::micboost::GainDb(),
+			[=](int db) {
+				updateLabel(db);
+				tly::micboost::SaveToSettings(
+					*settings,
+					tly::micboost::Enabled(),
+					db);
+				Core::App().saveSettingsDelayed();
+			});
+		container->add(
+			std::move(sliderWithLabel.widget),
+			st::settingsScalePadding);
+		return SectionBuilder::WidgetToAdd{};
+	}, [] {
+		return SearchEntry{
+			.id = u"calls/micboost/gain"_q,
+			.title = rpl::single(u"قوة المضخم — Boost level"_q),
+			.keywords = { u"mic"_q, u"boost"_q, u"مضخم"_q },
 		};
 	});
 }
@@ -429,6 +499,7 @@ void BuildCallsSectionContent(
 		rpl::variable<bool> *testingMicrophone = nullptr) {
 	BuildOutputSection(builder);
 	BuildInputSection(builder, testingMicrophone);
+	BuildMicBoostSection(builder);
 	BuildCallDevicesSection(builder);
 	BuildCameraSection(builder);
 	BuildOtherSection(builder);
