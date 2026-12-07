@@ -144,8 +144,14 @@ jobs:
               "\t\t\tconst auto tlyCount = kRecordingPart * _recordingChannels;\n"
               "\t\t\tfor (auto tlyIndex = 0; tlyIndex != tlyCount; ++tlyIndex) {\n"
               "\t\t\t\tconst auto tlyX = float(tlySamples[tlyIndex]) / 32768.f;\n"
-              "\t\t\t\tconst auto tlyY = std::tanh(tlyX * tlyGain) * 32767.f;\n"
-              "\t\t\t\tconst auto tlyV = int(tlyY + (tlyY >= 0.f ? 0.5f : -0.5f));\n"
+              "\t\t\t\tauto tlyY = tlyX * tlyGain;\n"
+              "\t\t\t\tconstexpr auto tlyKnee = 0.75f;\n"
+              "\t\t\t\tif (tlyY > tlyKnee) {\n"
+              "\t\t\t\t\ttlyY = tlyKnee + (1.f - tlyKnee) * std::tanh((tlyY - tlyKnee) / (1.f - tlyKnee));\n"
+              "\t\t\t\t} else if (tlyY < -tlyKnee) {\n"
+              "\t\t\t\t\ttlyY = -tlyKnee - (1.f - tlyKnee) * std::tanh((-tlyY - tlyKnee) / (1.f - tlyKnee));\n"
+              "\t\t\t\t}\n"
+              "\t\t\t\tconst auto tlyV = int(tlyY * 32767.f + (tlyY >= 0.f ? 0.5f : -0.5f));\n"
               "\t\t\t\ttlySamples[tlyIndex] = int16_t(\n"
               "\t\t\t\t\t(tlyV < -32768) ? -32768 : ((tlyV > 32767) ? 32767 : tlyV));\n"
               "\t\t\t}\n"
@@ -155,7 +161,7 @@ jobs:
           )
           s = s.replace(anchor, block, 1)
           open(p, "w", encoding="utf-8").write(s)
-          print("lib_webrtc microphone amplifier applied (adjustable gain)")
+          print("lib_webrtc microphone amplifier applied (adjustable gain, transparent limiter)")
           PY
       - name: First set up.
         shell: bash
