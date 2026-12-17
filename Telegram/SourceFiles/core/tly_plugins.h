@@ -8,8 +8,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "core/tly_plugin_sdk.h"
-#include "rpl/rpl/event_stream.h"
-#include "rpl/rpl/producer.h"
+#include "rpl/event_stream.h"
+#include "rpl/producer.h"
 
 #include <memory>
 #include <string>

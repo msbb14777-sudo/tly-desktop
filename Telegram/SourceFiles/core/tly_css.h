@@ -7,8 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "rpl/rpl/event_stream.h"
-#include "rpl/rpl/producer.h"
+#include "rpl/event_stream.h"
+#include "rpl/producer.h"
 
 #include <QString>
 #include <QStringList>
