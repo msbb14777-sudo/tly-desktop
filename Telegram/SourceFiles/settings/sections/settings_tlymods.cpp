@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/settings_common_session.h"
 #include "settings/sections/settings_main.h"
 #include "ui/ph.h"
+#include "ui/qt_object_factory.h"
 #include "ui/rp_widget.h"
 #include "ui/text/text_entity.h"
 #include "ui/toast/toast.h"

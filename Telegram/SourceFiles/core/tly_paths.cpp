@@ -14,7 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace tly::paths {
 
 QString Root() {
-	auto result = cWorkingDir();
+	auto result = gWorkingDir;
 	if (result.isEmpty()) {
 		result = QDir::currentPath();
 	}
