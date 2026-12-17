@@ -646,6 +646,15 @@ PRIVATE
     core/core_settings.h
     core/core_settings_proxy.cpp
     core/core_settings_proxy.h
+    core/tly_css.cpp
+    core/tly_css.h
+    core/tly_mods.cpp
+    core/tly_mods.h
+    core/tly_paths.cpp
+    core/tly_paths.h
+    core/tly_plugin_sdk.h
+    core/tly_plugins.cpp
+    core/tly_plugins.h
     core/crash_report_window.cpp
     core/crash_report_window.h
     core/crash_reports.cpp
@@ -2125,6 +2134,8 @@ PRIVATE
     settings/sections/settings_shortcuts.h
     settings/sections/settings_websites.cpp
     settings/sections/settings_websites.h
+    settings/sections/settings_tlymods.cpp
+    settings/sections/settings_tlymods.h
     storage/details/storage_file_utilities.cpp
     storage/details/storage_file_utilities.h
     storage/details/storage_settings_scheme.cpp

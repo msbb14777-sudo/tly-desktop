@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "data/data_user.h"
 #include "lang/lang_keys.h"
+#include "core/tly_mods.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "ui/image/image_prepare.h"
@@ -71,6 +72,9 @@ std::optional<QString> OnlineTextSpecial(not_null<UserData*> user) {
 }
 
 std::optional<QString> OnlineTextCommon(LastseenStatus status, TimeId now) {
+	if (tly::mods::Enabled(tly::mods::Id::HideLastSeen)) {
+		return std::nullopt;
+	}
 	if (status.isOnline(now)) {
 		return tr::lng_status_online(tr::now);
 	} else if (status.isLongAgo()) {
@@ -516,6 +520,9 @@ QString OnlineText(Data::LastseenStatus status, TimeId now) {
 }
 
 QString OnlineText(not_null<UserData*> user, TimeId now) {
+	if (tly::mods::Enabled(tly::mods::Id::HideLastSeen)) {
+		return QString();
+	}
 	if (const auto special = OnlineTextSpecial(user)) {
 		return *special;
 	}
@@ -523,6 +530,9 @@ QString OnlineText(not_null<UserData*> user, TimeId now) {
 }
 
 QString OnlineTextFull(not_null<UserData*> user, TimeId now) {
+	if (tly::mods::Enabled(tly::mods::Id::HideLastSeen)) {
+		return QString();
+	}
 	if (const auto special = OnlineTextSpecial(user)) {
 		return *special;
 	} else if (const auto common = OnlineTextCommon(user->lastseen(), now)) {

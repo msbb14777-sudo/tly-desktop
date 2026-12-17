@@ -22,6 +22,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_element.h"
 #include "history/history.h"
 #include "lang/lang_keys.h"
+#include "core/tly_mods.h"
 #include "main/main_session.h"
 #include "ui/chat/sponsored_message_bar.h"
 #include "ui/text/text_utilities.h" // tr::rich.
@@ -302,13 +303,23 @@ HistoryItem *SponsoredMessages::injectItem(
 }
 
 bool SponsoredMessages::canHaveFor(not_null<History*> history) const {
-	(void)history;
-	return false; // tly: sponsored messages are disabled
+	if (tly::mods::Enabled(tly::mods::Id::HideSponsored)) {
+		return false;
+	}
+	const auto peer = history->peer;
+	if (peerIsUser(peer->id)) {
+		if (const auto user = peer->asUser()) {
+			return user->isBot();
+		}
+	}
+	return peer->isChannel();
 }
 
 bool SponsoredMessages::canHaveFor(not_null<HistoryItem*> item) const {
-	(void)item;
-	return false; // tly: sponsored messages are disabled
+	if (tly::mods::Enabled(tly::mods::Id::HideSponsored)) {
+		return false;
+	}
+	return item->history()->peer->isBroadcast() && item->isRegular();
 }
 
 bool SponsoredMessages::isTopBarFor(not_null<History*> history) const {

@@ -67,6 +67,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_columns.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
+#include "core/tly_mods.h"
 
 #include "styles/style_chat.h"
 #include "styles/style_dialogs.h"
@@ -1439,7 +1440,8 @@ void TopBarWidget::updateControlsVisibility() {
 	}();
 	_call->setVisible(historyMode
 		&& callsEnabled
-		&& !_chooseForReportReason);
+		&& !_chooseForReportReason
+		&& !tly::mods::Enabled(tly::mods::Id::HideCallButton));
 	const auto groupCallsEnabled = [&] {
 		if (const auto peer = _activeChat.key.peer()) {
 			if (!peer->isUser() && peer->canManageGroupCall()) {
@@ -1453,7 +1455,8 @@ void TopBarWidget::updateControlsVisibility() {
 	}();
 	_groupCall->setVisible(historyMode
 		&& groupCallsEnabled
-		&& !_chooseForReportReason);
+		&& !_chooseForReportReason
+		&& !tly::mods::Enabled(tly::mods::Id::HideCallButton));
 
 	if (_membersShowArea) {
 		_membersShowArea->setVisible(!_chooseForReportReason);

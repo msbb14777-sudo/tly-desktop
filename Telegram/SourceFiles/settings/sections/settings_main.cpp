@@ -48,6 +48,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_business.h"
 #include "settings/sections/settings_calls.h"
+#include "settings/sections/settings_tlymods.h"
 #include "settings/sections/settings_chat.h"
 #include "settings/sections/settings_credits.h"
 #include "settings/sections/settings_folders.h"
@@ -444,6 +445,14 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.targetSection = CallsId(),
 		.icon = { &st::menuIconUnmute },
 		.keywords = { u"sessions"_q, u"calls"_q },
+	});
+
+	builder.addSectionButton({
+		.title = rpl::single(u"tly Mods — تعديلات tly"_q),
+		.targetSection = TlyModsId(),
+		.icon = { &st::menuIconPalette },
+		.keywords = { u"mods"_q, u"mod"_q, u"plugins"_q, u"css"_q,
+			u"تعديلات"_q, u"مودات"_q },
 	});
 
 	builder.addButton({

@@ -14,6 +14,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "data/data_download_manager.h"
 #include "calls/calls_mic_boost.h"
+#include "core/tly_css.h"
+#include "core/tly_mods.h"
+#include "core/tly_plugins.h"
 #include "base/battery_saving.h"
 #include "base/event_filter.h"
 #include "base/invoke_queued.h"
@@ -575,6 +578,9 @@ void Application::startSettingsAndBackground() {
 	Ui::SetScreenReaderModeDisabled(
 		settings().readPref<bool>(kScreenReaderModeDisabledKey));
 	tly::micboost::ApplyFromSettings(settings());
+	tly::mods::Load(settings());
+	tly::css::Init();
+	tly::plugins::Init();
 }
 
 void Application::checkSystemDarkMode() {

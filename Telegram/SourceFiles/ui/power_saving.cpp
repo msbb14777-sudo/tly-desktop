@@ -13,6 +13,7 @@ namespace {
 Flags Data/* = {}*/;
 rpl::event_stream<> Events;
 bool AllForced/* = false*/;
+Flags Extras/* = {}*/;
 
 } // namespace
 
@@ -47,6 +48,24 @@ void SetForceAll(bool force) {
 
 bool ForceAll() {
 	return AllForced;
+}
+
+void SetExtra(Flag flag, bool on) {
+	const auto updated = on
+		? (Extras | flag)
+		: (Extras & ~Flags(flag));
+	if (Extras == updated) {
+		return;
+	}
+	Extras = updated;
+	if (flag == kAnimations) {
+		anim::SetDisabled(On(kAnimations));
+	}
+	Events.fire({});
+}
+
+bool Extra(Flag flag) {
+	return (Extras & flag) != 0;
 }
 
 rpl::producer<> Changes() {

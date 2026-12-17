@@ -33,10 +33,15 @@ void Set(Flags flags);
 void SetForceAll(bool force);
 [[nodiscard]] bool ForceAll();
 
+// tly: extra flags forced on by the tly mods, independent of the
+// user's PowerSaving setting (it may overwrite Current() at any time).
+void SetExtra(Flag flag, bool on);
+[[nodiscard]] bool Extra(Flag flag);
+
 [[nodiscard]] rpl::producer<> Changes();
 
 [[nodiscard]] inline bool On(Flag flag) {
-	return ForceAll() || (Current() & flag);
+	return ForceAll() || Extra(flag) || (Current() & flag);
 }
 [[nodiscard]] inline rpl::producer<bool> OnValue(Flag flag) {
 	return rpl::single(On(flag)) | rpl::then(Changes() | rpl::map([=] {

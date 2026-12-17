@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "lang/lang_instance.h" // Instance::supportChoosingStickerReplacement
 #include "lang/lang_keys.h"
+#include "core/tly_mods.h"
 #include "main/main_session.h"
 #include "ui/effects/animations.h"
 #include "ui/text/text_options.h"
@@ -149,6 +150,9 @@ bool SendActionPainter::paint(
 		int outerWidth,
 		style::color color,
 		crl::time ms) {
+	if (tly::mods::Enabled(tly::mods::Id::HideTyping)) {
+		return false;
+	}
 	if (_sendActionAnimation) {
 		const auto animationWidth = _sendActionAnimation.width();
 		const auto extraAnimationWidth = _animationLeft

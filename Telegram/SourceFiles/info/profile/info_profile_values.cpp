@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "countries/countries_instance.h"
+#include "core/tly_mods.h"
 #include "data/notify/data_notify_settings.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_changes.h"
@@ -128,6 +129,9 @@ rpl::producer<int32> ColorIdValue(not_null<Data::ForumTopic*> topic) {
 }
 
 rpl::producer<TextWithEntities> PhoneValue(not_null<UserData*> user) {
+	if (tly::mods::Enabled(tly::mods::Id::HidePhone)) {
+		return rpl::single(TextWithEntities());
+	}
 	return rpl::merge(
 		Countries::Instance().updated(),
 		user->session().changes().peerFlagsValue(
@@ -143,6 +147,9 @@ QString PublicLinkByPhone(not_null<UserData*> user) {
 }
 
 rpl::producer<TextWithEntities> PhoneOrHiddenValue(not_null<UserData*> user) {
+	if (tly::mods::Enabled(tly::mods::Id::HidePhone)) {
+		return rpl::single(TextWithEntities());
+	}
 	return rpl::combine(
 		PhoneValue(user),
 		PlainUsernameValue(user),
