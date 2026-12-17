@@ -44,4 +44,7 @@ void RemovePluginCss(const QString &pluginId);
 // Fires when the themes list, their state or QuickCSS changed.
 [[nodiscard]] rpl::producer<> Changed();
 
+// Fires only when the list of theme files or their state changed.
+[[nodiscard]] rpl::producer<> ThemesChanged();
+
 } // namespace tly::css

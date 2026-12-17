@@ -225,6 +225,41 @@ void BuildPlugins(SectionBuilder &builder) {
 	});
 }
 
+void RebuildThemeRows(not_null<Ui::VerticalLayout*> box) {
+	box->clear();
+	const auto themes = tly::css::Themes();
+	if (themes.isEmpty()) {
+		box->add(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				rpl::single(
+					u"ما فيه ملفات ثيم بعد، ضع ملفات .css في مجلد tly_themes "
+					"بجانب tly.exe.\n"
+					"No theme files yet. Put .css files into the "
+					"tly_themes folder."_q),
+				st::boxLabel),
+			st::settingsButtonNoIcon.padding);
+		return;
+	}
+	for (const auto &fileName : themes) {
+		const auto button = box->add(
+			object_ptr<Ui::SettingsButton>(
+				box,
+				rpl::single(fileName),
+				st::settingsButtonNoIcon));
+		button->toggleOn(rpl::single(tly::css::ThemeEnabled(fileName)));
+		button->toggledChanges()
+			| rpl::filter([=](bool value) {
+				return (value != tly::css::ThemeEnabled(fileName));
+			})
+			| rpl::on_next([=](bool value) {
+				base::call_delayed(crl::time(10), box, [=] {
+					tly::css::SetThemeEnabled(fileName, value);
+				});
+			}, button->lifetime());
+	}
+}
+
 void BuildThemes(SectionBuilder &builder) {
 	builder.addSkip();
 	builder.addDivider();
@@ -268,33 +303,20 @@ void BuildThemes(SectionBuilder &builder) {
 		.keywords = { u"import"_q, u"css"_q, u"استيراد"_q },
 	});
 
-	const auto themes = tly::css::Themes();
-	if (themes.isEmpty()) {
-		builder.addDividerText(rpl::single(
-			u"ما فيه ملفات ثيم بعد، ضع ملفات .css في المجلد. "
-			"No theme files yet."_q));
-	}
-	for (const auto &fileName : themes) {
-		const auto button = builder.addButton({
-			.id = u"tly/theme/"_q + fileName,
-			.title = rpl::single(fileName),
-			.st = &st::settingsButtonNoIcon,
-			.toggled = rpl::single(tly::css::ThemeEnabled(fileName))
-				| rpl::then(tly::css::Changed() | rpl::map([=] {
-					return tly::css::ThemeEnabled(fileName);
-				})),
-			.keywords = { fileName, u"theme"_q, u"css"_q, u"ثيم"_q },
-		});
-		if (button) {
-			button->toggledChanges()
-				| rpl::filter([=](bool value) {
-					return (value != tly::css::ThemeEnabled(fileName));
-				})
-				| rpl::on_next([=](bool value) {
-					tly::css::SetThemeEnabled(fileName, value);
-				}, button->lifetime());
-		}
-	}
+	builder.add([=](const WidgetContext &ctx) {
+		const auto box = ctx.container->add(
+			object_ptr<Ui::VerticalLayout>(ctx.container));
+		RebuildThemeRows(box);
+		tly::css::ThemesChanged()
+			| rpl::on_next([=] { RebuildThemeRows(box); }, box->lifetime());
+		return SectionBuilder::WidgetToAdd{};
+	}, [] {
+		return SearchEntry{
+			.id = u"tly/themes/list"_q,
+			.title = u"قائمة الثيمات — Themes list"_q,
+			.keywords = { u"themes"_q, u"css"_q, u"ثيمات"_q },
+		};
+	});
 
 	builder.addSkip();
 	builder.addSubsectionTitle({

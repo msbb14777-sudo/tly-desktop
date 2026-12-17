@@ -35,6 +35,11 @@ auto &ChangedStream() {
 	return result;
 }
 
+auto &ThemesStream() {
+	static auto result = rpl::event_stream<>();
+	return result;
+}
+
 [[nodiscard]] QString ReadFile(const QString &path) {
 	auto file = QFile(path);
 	if (!file.open(QIODevice::ReadOnly)) {
@@ -140,7 +145,10 @@ void Init() {
 	QObject::connect(
 		gWatcher,
 		&QFileSystemWatcher::directoryChanged,
-		[](const QString &) { ScheduleReload(); });
+		[](const QString &) {
+			ScheduleReload();
+			ThemesStream().fire({});
+		});
 	QObject::connect(
 		gWatcher,
 		&QFileSystemWatcher::fileChanged,
@@ -183,6 +191,7 @@ void SetThemeEnabled(const QString &fileName, bool enabled) {
 	Apply();
 	WatchFiles();
 	ChangedStream().fire({});
+	ThemesStream().fire({});
 }
 
 QString ImportThemeFile(const QString &path) {
@@ -230,6 +239,10 @@ void RemovePluginCss(const QString &pluginId) {
 
 rpl::producer<> Changed() {
 	return ChangedStream().events();
+}
+
+rpl::producer<> ThemesChanged() {
+	return ThemesStream().events();
 }
 
 } // namespace tly::css
